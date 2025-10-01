@@ -6,24 +6,20 @@ import pygame
 import os
 from gl import *
 
-# Configuración de alta calidad
-width = 800
-height = 600
+# Configuración HD 720p - Excelente calidad sin pantalla completa
+width = 1280  # HD 720p width
+height = 720  # HD 720p height
+
 pygame.init()
 screen = pygame.display.set_mode((width, height), pygame.SCALED)
 clock = pygame.time.Clock()
 rend = Renderer(screen)
 
-# ====== CAMBIAR AQUÍ PARA ELEGIR LA ESCENA ======
-# Opción 1: Escena original con cubos, disco y triángulo
-# rend.create_room_scene()
-
-# Opción 2: NUEVA ESCENA con toroides (opaco, reflectivo, transparente)
-rend.create_torus_scene()
-# ================================================
+# ESCENA DE ALTA RESOLUCIÓN
+rend.create_combined_scene()
 
 # Configurar cámara
-rend.set_camera((0, 0, 3))
+rend.set_camera((0, 0, 2.5))
 
 # Intentar cargar environment maps
 environment_files = [
@@ -45,20 +41,29 @@ for env_file in environment_files:
             break
 
 if not environment_loaded:
-    print("No se encontró environment map - usando fondo por defecto")
+    print("Usando fondo oscuro")
 
-print("\n=== RAY TRACER - ESCENA CON TOROIDES ===")
-print("3 Toroides con diferentes materiales:")
-print("  • Opaco (rojo mate)")
-print("  • Reflectivo (dorado metálico)")
-print("  • Transparente (vidrio azul)")
+print("\n" + "="*75)
+print("🎨 RAY TRACER HD 720p - ALTA CALIDAD")
+print("="*75)
+print("RESOLUCIÓN PREMIUM:")
+print("  ✅ HD 720p: 1280x720 píxeles NATIVOS")
+print("  ✅ Sin pixelado - Excelente calidad")
+print("  ✅ Detalles nítidos y claros")
+print("  ✅ 921,600 píxeles totales")
+print("  ✅ Ventana optimizada (no pantalla completa)")
+print("")
+print("Figuras con colores oscuros:")
+print("  🔴 Rojo oscuro    🔵 Azul oscuro    🟢 Verde oscuro")
+print("  🟣 Púrpura        🟡 Dorado         🟠 Naranja")
+print("\n⏱️  TIEMPO ESTIMADO: 10-15 minutos")
+print("    (Excelente balance calidad/tiempo)")
 print("\nControles:")
-print("- ESC: Salir")
-print("- ENTER: Guardar imagen")
-print("- R: Re-renderizar")
-print("- ESPACIO: Información de archivos")
-print("\nRenderizando toroides...")
-print("Nota: Los toroides son complejos, el renderizado puede tardar un poco más.")
+print("  ESC: Salir  |  ENTER: Guardar  |  R: Re-renderizar")
+print("="*75)
+print("\n⏳ Iniciando renderizado HD 720p...")
+print("   (Tiempo razonable con excelente calidad ☕)")
+print()
 
 running = True
 start_time = pygame.time.get_ticks()
@@ -71,38 +76,39 @@ while running:
             if e.key == pygame.K_ESCAPE:
                 running = False
             elif e.key == pygame.K_RETURN:
-                filename = "torus_scene.bmp"
+                filename = "escena_HD720p_1280x720.bmp"
                 rend.save_bmp(filename)
-                print(f"Imagen guardada como {filename}")
             elif e.key == pygame.K_r:
                 rend.reset_render()
                 start_time = pygame.time.get_ticks()
-                print("Re-renderizando...")
-            elif e.key == pygame.K_SPACE:
-                print("\n=== Archivos en directorio actual ===")
-                files = os.listdir(".")
-                image_files = [f for f in files if f.lower().endswith(('.hdr', '.jpg', '.jpeg', '.png', '.bmp'))]
-                if image_files:
-                    print("Archivos de imagen encontrados:")
-                    for f in image_files:
-                        size = os.path.getsize(f)
-                        print(f"  - {f} ({size} bytes)")
-                else:
-                    print("No se encontraron archivos de imagen.")
-                print("=======================================\n")
+                print("\n🔄 Re-renderizando en HD 720p...")
 
     rend.glClear()
     rend.glRender()
 
-    # Mostrar progreso y tiempo
     if rend.raytracing_completed:
         elapsed_time = (pygame.time.get_ticks() - start_time) / 1000.0
-        env_status = "Con Environment Map" if rend.environment_map else "Sin Environment Map"
-        title = f"Toroides {env_status} | Completado en {elapsed_time:.1f}s | ESC: Salir | ENTER: Guardar"
+        minutes = int(elapsed_time // 60)
+        seconds = elapsed_time % 60
+        if minutes > 0:
+            time_str = f"{minutes}m {seconds:.1f}s"
+        else:
+            time_str = f"{seconds:.1f}s"
+        title = f"✨ HD 720p Completado en {time_str} | ENTER: Guardar | ESC: Salir"
     else:
         progress = (rend.current_line / rend.render_height) * 100
         elapsed_time = (pygame.time.get_ticks() - start_time) / 1000.0
-        title = f"Renderizando Toroides... {progress:.1f}% | {elapsed_time:.1f}s | ESC: Salir"
+        
+        if progress > 3:
+            estimated_total = (elapsed_time / progress) * 100
+            remaining = max(0, estimated_total - elapsed_time)
+            remaining_min = int(remaining // 60)
+            remaining_sec = int(remaining % 60)
+            time_str = f"~{remaining_min}m {remaining_sec}s"
+        else:
+            time_str = "Calculando..."
+        
+        title = f"🎨 {progress:.1f}% | {time_str} | HD 720p 1280x720 | ESC: Salir"
     
     pygame.display.set_caption(title)
     pygame.display.flip()

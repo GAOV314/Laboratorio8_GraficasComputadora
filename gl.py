@@ -15,6 +15,7 @@ from objects.disk import Disk
 from objects.triangle import Triangle
 from objects.cube import Cube
 from objects.torus import Torus
+from objects.ellipsoid import Ellipsoid
 from mathe import *
 
 RAYTRACER = 3 
@@ -69,13 +70,13 @@ class Renderer:
         self.width = screen.get_width()
         self.height = screen.get_height()
         
-        # RESOLUCIÓN MEJORADA
-        self.render_scale = 2  
-        self.render_width = self.width // self.render_scale
-        self.render_height = self.height // self.render_scale
+        # ===== HD 720p - RESOLUCIÓN NATIVA =====
+        self.render_scale = 1.0  # RESOLUCIÓN 100% NATIVA
+        self.render_width = int(self.width / self.render_scale)
+        self.render_height = int(self.height / self.render_scale)
         
         # Configuración de renderizado
-        self.background_color = [0.2, 0.2, 0.3]
+        self.background_color = [0.08, 0.08, 0.10]
         self.objects = []
         self.lights = []
         self.camera_position = [0, 0, 0]
@@ -90,7 +91,17 @@ class Renderer:
         # Para mostrar progreso
         self.current_line = 0
         
-        print(f"Renderer inicializado: {self.width}x{self.height} -> {self.render_width}x{self.render_height}")
+        # Sin antialiasing
+        self.use_antialiasing = False
+        
+        total_pixels = self.render_width * self.render_height
+        megapixels = total_pixels / 1_000_000
+        
+        print(f"🎨 Renderer HD 720p - ALTA CALIDAD:")
+        print(f"   Resolución: {self.render_width}x{self.render_height} (NATIVA)")
+        print(f"   Total píxeles: {total_pixels:,} ({megapixels:.2f} MP)")
+        print(f"   Calidad: Excelente - Sin pixelado")
+        print(f"   Tiempo estimado: 10-15 minutos")
         
     def set_camera(self, position):
         self.camera_position = position
@@ -110,251 +121,186 @@ class Renderer:
             print(f"Error cargando environment map: {e}")
             return False
     
-    def create_room_scene(self):
-        """Crea la escena de la habitación según las especificaciones EXACTAS"""
+    def create_combined_scene(self):
+        """ESCENA OPTIMIZADA para HD 720p"""
         self.objects.clear()
         self.lights.clear()
         
-        # Materiales mejorados para mejor calidad visual
-        white_wall = Material(
-            diffuse=(0.95, 0.95, 0.95),
-            specular=(0.2, 0.2, 0.2),
-            ambient=(0.3, 0.3, 0.3),
-            shininess=20,
-            reflectivity=0.1
-        )
+        # === MATERIALES ===
         
-        glass_floor = Material(
-            diffuse=(0.7, 0.8, 0.9),
-            specular=(0.5, 0.5, 0.5),
-            ambient=(0.2, 0.25, 0.3),
-            shininess=50,
-            reflectivity=0.3,
-            transparency=0.1
-        )
-        
-        purple_rock = Material(
-            diffuse=(0.6, 0.2, 0.8),
-            specular=(0.15, 0.1, 0.2),
-            ambient=(0.2, 0.1, 0.25),
-            shininess=10,
-            reflectivity=0.05
-        )
-        
-        yellow_material = Material(
-            diffuse=(0.9, 0.8, 0.1),
-            specular=(0.3, 0.25, 0.1),
-            ambient=(0.25, 0.2, 0.05),
-            shininess=25,
-            reflectivity=0.15
-        )
-        
-        lava_material = Material(
-            diffuse=(0.9, 0.1, 0.1),
-            specular=(0.4, 0.2, 0.2),
-            ambient=(0.4, 0.15, 0.15),
-            shininess=40,
-            reflectivity=0.2,
-            transparency=0.1
-        )
-        
-        # === HABITACIÓN: 5 PLANOS ===
-        floor = Plane([0, -3, 0], [0, 1, 0], glass_floor)
-        self.add_object(floor)
-        
-        ceiling = Plane([0, 3, 0], [0, -1, 0], white_wall)
-        self.add_object(ceiling)
-        
-        back_wall = Plane([0, 0, -8], [0, 0, 1], white_wall)
-        self.add_object(back_wall)
-        
-        left_wall = Plane([-4, 0, 0], [1, 0, 0], white_wall)
-        self.add_object(left_wall)
-        
-        right_wall = Plane([4, 0, 0], [-1, 0, 0], white_wall)
-        self.add_object(right_wall)
-        
-        # === DOS CUBOS EN EL SUELO (SEPARADOS) ===
-        cube1 = Cube([-2.5, -3, -6], [-1.5, -2, -5], purple_rock)
-        self.add_object(cube1)
-        
-        cube2 = Cube([1.5, -3, -6.5], [2.5, -2, -5.5], yellow_material)
-        self.add_object(cube2)
-        
-        # === DISCO EN LA PARED DEL FONDO (ARRIBA, CENTRADO) ===
-        disk = Disk([0, 1.8, -7.99], [0, 0, 1], 0.6, lava_material)
-        self.add_object(disk)
-        
-        # === TRIÁNGULO DEBAJO DEL DISCO ===
-        triangle = Triangle(
-            [-0.5, 0.5, -7.99],
-            [0.5, 0.5, -7.99],
-            [0, -0.2, -7.99],
-            lava_material
-        )
-        self.add_object(triangle)
-        
-        # === ILUMINACIÓN (SPOT LIGHTS) ===
-        light1 = Light([-3, 2.5, -7.5], (1.0, 1.0, 1.0), 1.4)
-        light2 = Light([3, 2.5, -7.5], (1.0, 1.0, 1.0), 1.4)
-        ambient_light = Light([0, 0, 0], (0.3, 0.3, 0.3), 0.4)
-        front_light = Light([0, 1, -2], (0.8, 0.8, 0.8), 0.8)
-        
-        self.add_light(light1)
-        self.add_light(light2)
-        self.add_light(ambient_light)
-        self.add_light(front_light)
-        
-        print("=== ESCENA CREADA: HABITACIÓN CON CUBOS, DISCO Y TRIÁNGULO ===")
-        print(f"- {len([obj for obj in self.objects if isinstance(obj, Plane)])} planos")
-        print(f"- {len([obj for obj in self.objects if isinstance(obj, Cube)])} cubos")
-        print(f"- 1 disco + 1 triángulo")
-        print(f"- {len(self.lights)} luces")
-        print(f"Resolución: {self.render_width}x{self.render_height}")
-        print("============================================================")
-    
-    def create_torus_scene(self):
-        """NUEVA ESCENA: Habitación con 3 toroides MEJORADOS"""
-        self.objects.clear()
-        self.lights.clear()
-        
-        # === MATERIALES PARA TOROIDES (MEJORADOS) ===
-        
-        # Material OPACO (rojo mate intenso)
-        opaque_material = Material(
-            diffuse=(0.9, 0.15, 0.15),
-            specular=(0.15, 0.05, 0.05),
-            ambient=(0.25, 0.05, 0.05),
+        # TOROIDES
+        torus_opaque = Material(
+            diffuse=(0.7, 0.0, 0.0),
+            specular=(0.1, 0.0, 0.0),
+            ambient=(0.15, 0.0, 0.0),
             shininess=15,
             reflectivity=0.0,
             transparency=0.0
         )
         
-        # Material REFLECTIVO (oro metálico brillante)
-        reflective_material = Material(
-            diffuse=(0.75, 0.55, 0.15),
-            specular=(1.0, 0.95, 0.6),
-            ambient=(0.2, 0.15, 0.05),
-            shininess=120,
-            reflectivity=0.85,
+        torus_reflective = Material(
+            diffuse=(0.1, 0.2, 0.6),
+            specular=(0.4, 0.5, 0.8),
+            ambient=(0.05, 0.08, 0.2),
+            shininess=100,
+            reflectivity=0.8,
             transparency=0.0
         )
         
-        # Material TRANSPARENTE (cristal azul claro)
-        transparent_material = Material(
-            diffuse=(0.15, 0.35, 0.75),
-            specular=(0.95, 0.95, 0.95),
-            ambient=(0.05, 0.1, 0.2),
-            shininess=150,
-            reflectivity=0.15,
-            transparency=0.90,
+        torus_transparent = Material(
+            diffuse=(0.0, 0.5, 0.2),
+            specular=(0.5, 0.8, 0.5),
+            ambient=(0.0, 0.15, 0.08),
+            shininess=120,
+            reflectivity=0.2,
+            transparency=0.85,
             refractive_index=1.5
         )
         
-        # Material para las paredes
-        white_wall = Material(
-            diffuse=(0.95, 0.95, 0.95),
-            specular=(0.2, 0.2, 0.2),
-            ambient=(0.35, 0.35, 0.35),
+        # ELIPSOIDES
+        ellipsoid_opaque = Material(
+            diffuse=(0.5, 0.0, 0.5),
+            specular=(0.1, 0.0, 0.1),
+            ambient=(0.15, 0.0, 0.15),
             shininess=20,
-            reflectivity=0.12
+            reflectivity=0.0,
+            transparency=0.0
         )
         
-        # Material para el suelo (más reflectivo)
-        reflective_floor = Material(
-            diffuse=(0.5, 0.5, 0.6),
-            specular=(0.8, 0.8, 0.8),
-            ambient=(0.2, 0.2, 0.25),
-            shininess=80,
-            reflectivity=0.5
+        ellipsoid_reflective = Material(
+            diffuse=(0.6, 0.5, 0.0),
+            specular=(0.8, 0.7, 0.3),
+            ambient=(0.18, 0.15, 0.0),
+            shininess=90,
+            reflectivity=0.75,
+            transparency=0.0
         )
         
-        # === HABITACIÓN: 5 PLANOS (conservados) ===
-        floor = Plane([0, -2, 0], [0, 1, 0], reflective_floor)
+        ellipsoid_transparent = Material(
+            diffuse=(0.7, 0.3, 0.0),
+            specular=(0.8, 0.5, 0.3),
+            ambient=(0.2, 0.1, 0.0),
+            shininess=110,
+            reflectivity=0.25,
+            transparency=0.8,
+            refractive_index=1.6
+        )
+        
+        # PLANOS - SIN REFLEXIÓN
+        gray_wall_matte = Material(
+            diffuse=(0.5, 0.5, 0.5),
+            specular=(0.0, 0.0, 0.0),
+            ambient=(0.15, 0.15, 0.15),
+            shininess=1,
+            reflectivity=0.0,
+            transparency=0.0
+        )
+        
+        dark_floor_matte = Material(
+            diffuse=(0.2, 0.2, 0.22),
+            specular=(0.0, 0.0, 0.0),
+            ambient=(0.08, 0.08, 0.09),
+            shininess=1,
+            reflectivity=0.0,
+            transparency=0.0
+        )
+        
+        # === HABITACIÓN: 5 PLANOS ===
+        floor = Plane([0, -2, 0], [0, 1, 0], dark_floor_matte)
         self.add_object(floor)
         
-        ceiling = Plane([0, 3.5, 0], [0, -1, 0], white_wall)
+        ceiling = Plane([0, 3, 0], [0, -1, 0], gray_wall_matte)
         self.add_object(ceiling)
         
-        back_wall = Plane([0, 0, -8], [0, 0, 1], white_wall)
+        back_wall = Plane([0, 0, -6], [0, 0, 1], gray_wall_matte)
         self.add_object(back_wall)
         
-        left_wall = Plane([-5, 0, 0], [1, 0, 0], white_wall)
+        left_wall = Plane([-4, 0, 0], [1, 0, 0], gray_wall_matte)
         self.add_object(left_wall)
         
-        right_wall = Plane([5, 0, 0], [-1, 0, 0], white_wall)
+        right_wall = Plane([4, 0, 0], [-1, 0, 0], gray_wall_matte)
         self.add_object(right_wall)
         
-        # === 3 TOROIDES MEJORADOS CON MEJOR POSICIONAMIENTO ===
+        # === 3 TOROIDES (FILA SUPERIOR) ===
+        print("🍩 Creando Toroides en HD 720p:")
         
-        # TOROIDE 1: OPACO (rojo) - Izquierda, tamaño grande
         torus1 = Torus(
-            center=[-2.2, 0.3, -5],
-            major_radius=0.7,
-            minor_radius=0.25,
-            material=opaque_material
+            center=[-2.2, 0.7, -3.8],
+            major_radius=0.55,
+            minor_radius=0.20,
+            material=torus_opaque
         )
         self.add_object(torus1)
-        print("✓ Toroide OPACO creado (rojo mate)")
+        print("  ✓ Toroide OPACO (🔴 Rojo oscuro)")
         
-        # TOROIDE 2: REFLECTIVO (dorado) - Centro, tamaño mediano, elevado
         torus2 = Torus(
-            center=[0, 0.8, -4.5],
-            major_radius=0.6,
-            minor_radius=0.22,
-            material=reflective_material
+            center=[0, 0.9, -3.5],
+            major_radius=0.52,
+            minor_radius=0.19,
+            material=torus_reflective
         )
         self.add_object(torus2)
-        print("✓ Toroide REFLECTIVO creado (oro metálico)")
+        print("  ✓ Toroide REFLECTIVO (🔵 Azul oscuro)")
         
-        # TOROIDE 3: TRANSPARENTE (cristal azul) - Derecha, tamaño pequeño
         torus3 = Torus(
-            center=[2.3, -0.2, -5.2],
-            major_radius=0.55,
+            center=[2.2, 0.5, -4.0],
+            major_radius=0.54,
             minor_radius=0.18,
-            material=transparent_material
+            material=torus_transparent
         )
         self.add_object(torus3)
-        print("✓ Toroide TRANSPARENTE creado (cristal azul)")
+        print("  ✓ Toroide TRANSPARENTE (🟢 Verde oscuro)")
         
-        # === ILUMINACIÓN MEJORADA (SPOT LIGHTS) ===
-        # Luces principales en las esquinas superiores traseras
-        light1 = Light([-3.5, 3, -7], (1.0, 0.95, 0.85), 1.8)
-        light2 = Light([3.5, 3, -7], (0.85, 0.95, 1.0), 1.8)
+        # === 3 ELIPSOIDES (FILA INFERIOR) ===
+        print("\n🥚 Creando Elipsoides en HD 720p:")
         
-        # Luz frontal superior para iluminar bien los toroides
-        front_light = Light([0, 2.5, -1], (1.0, 1.0, 1.0), 1.3)
+        ellipsoid1 = Ellipsoid(
+            center=[-2.3, -0.5, -4.2],
+            radii=[0.55, 0.42, 0.48],
+            material=ellipsoid_opaque
+        )
+        self.add_object(ellipsoid1)
+        print("  ✓ Elipsoide OPACO (🟣 Púrpura oscuro)")
         
-        # Luz lateral para dar profundidad
-        side_light = Light([-4, 1, -3], (0.9, 0.9, 0.95), 0.9)
+        ellipsoid2 = Ellipsoid(
+            center=[0, -0.2, -3.8],
+            radii=[0.42, 0.63, 0.42],
+            material=ellipsoid_reflective
+        )
+        self.add_object(ellipsoid2)
+        print("  ✓ Elipsoide REFLECTIVO (🟡 Dorado oscuro)")
         
-        # Luz ambiental
-        ambient_light = Light([0, 0, 0], (0.45, 0.45, 0.5), 0.5)
+        ellipsoid3 = Ellipsoid(
+            center=[2.3, -0.6, -4.4],
+            radii=[0.49, 0.49, 0.63],
+            material=ellipsoid_transparent
+        )
+        self.add_object(ellipsoid3)
+        print("  ✓ Elipsoide TRANSPARENTE (🟠 Naranja oscuro)")
         
-        self.add_light(light1)
-        self.add_light(light2)
-        self.add_light(front_light)
-        self.add_light(side_light)
+        # === ILUMINACIÓN ===
+        main_light = Light([0, 2, 2], (1.0, 1.0, 1.0), 1.2)
+        back_light = Light([-3, 2, -5], (0.9, 0.9, 1.0), 0.8)
+        ambient_light = Light([0, 0, 0], (0.3, 0.3, 0.32), 0.4)
+        
+        self.add_light(main_light)
+        self.add_light(back_light)
         self.add_light(ambient_light)
         
-        print("\n" + "="*70)
-        print("=== ESCENA MEJORADA: HABITACIÓN CON TOROIDES ===")
-        print("="*70)
-        print(f"✓ {len([obj for obj in self.objects if isinstance(obj, Plane)])} planos (habitación)")
-        print(f"✓ {len([obj for obj in self.objects if isinstance(obj, Torus)])} toroides:")
-        print("  1. Toroide OPACO (rojo mate intenso) - Izquierda, grande")
-        print("  2. Toroide REFLECTIVO (oro metálico brillante) - Centro, mediano")
-        print("  3. Toroide TRANSPARENTE (cristal azul) - Derecha, pequeño")
-        print(f"✓ {len(self.lights)} luces spot mejoradas")
-        print(f"✓ Resolución: {self.render_width}x{self.render_height} → {self.width}x{self.height}")
-        print("="*70 + "\n")
+        print("\n" + "="*75)
+        print("🎨 === ESCENA HD 720p - ALTA CALIDAD ===")
+        print("="*75)
+        print(f"Resolución: {self.render_width}x{self.render_height} (100% NATIVA)")
+        print(f"Píxeles totales: {self.render_width * self.render_height:,}")
+        print("Calidad: Excelente - Sin pixelado visible")
+        print("Tiempo estimado: 10-15 minutos")
+        print("="*75 + "\n")
     
     def cast_ray(self, ray_origin, ray_direction, recursion_depth=0):
-        """Ray casting optimizado con mejor calidad"""
-        if recursion_depth > 4:  # Aumentado para toroides transparentes
+        """Ray casting OPTIMIZADO"""
+        if recursion_depth > 3:
             return [0, 0, 0]
         
-        # Encontrar la intersección más cercana
         closest_t = float('inf')
         closest_object = None
         
@@ -369,15 +315,12 @@ class Renderer:
                 return self.environment_map.sample(ray_direction)
             return self.background_color
         
-        # Calcular punto de intersección y normal
         intersection_point = [ray_origin[i] + closest_t * ray_direction[i] for i in range(3)]
         normal = closest_object.get_normal(intersection_point)
         
-        # Calcular color con iluminación mejorada
-        color = self.calculate_lighting_improved(intersection_point, normal, ray_direction, closest_object.material)
+        color = self.calculate_lighting_optimized(intersection_point, normal, ray_direction, closest_object.material)
         
-        # Reflexiones mejoradas
-        if closest_object.material.reflectivity > 0.05 and recursion_depth < 4:
+        if closest_object.material.reflectivity > 0.1 and recursion_depth < 3:
             reflected_dir = reflect_vector(ray_direction, normal)
             reflected_origin = vector_add(intersection_point, vector_multiply(normal, 0.001))
             reflected_color = self.cast_ray(reflected_origin, reflected_dir, recursion_depth + 1)
@@ -385,8 +328,7 @@ class Renderer:
             for i in range(3):
                 color[i] = lerp(color[i], reflected_color[i], closest_object.material.reflectivity)
         
-        # Transparencia/refracción mejorada
-        if closest_object.material.transparency > 0.05 and recursion_depth < 4:
+        if closest_object.material.transparency > 0.1 and recursion_depth < 3:
             refracted_dir = refract_vector(ray_direction, normal, closest_object.material.refractive_index)
             if refracted_dir:
                 refracted_origin = vector_subtract(intersection_point, vector_multiply(normal, 0.001))
@@ -397,11 +339,10 @@ class Renderer:
         
         return color
     
-    def calculate_lighting_improved(self, point, normal, view_direction, material):
-        """Cálculo de iluminación mejorado para mejor calidad visual"""
+    def calculate_lighting_optimized(self, point, normal, view_direction, material):
+        """Cálculo de iluminación OPTIMIZADO"""
         color = [0, 0, 0]
         
-        # Calcular todas las luces para mejor calidad
         for light in self.lights:
             if light.intensity <= 0:
                 continue
@@ -409,26 +350,24 @@ class Renderer:
             light_direction = vector_normalize(vector_subtract(light.position, point))
             distance_to_light = vector_magnitude(vector_subtract(light.position, point))
             
-            # Atenuación por distancia (solo para luces puntuales)
-            if distance_to_light > 0.1:
-                attenuation = 1.0 / (1.0 + 0.05 * distance_to_light + 0.005 * distance_to_light * distance_to_light)
+            if distance_to_light > 0.01:
+                attenuation = 1.0 / (1.0 + 0.05 * distance_to_light + 0.01 * distance_to_light * distance_to_light)
             else:
                 attenuation = 1.0
             
-            # Verificar sombras con mayor precisión
-            in_shadow = self.is_in_shadow_precise(point, light_direction, light.position)
-            shadow_factor = 0.25 if in_shadow else 1.0
+            in_shadow = False
+            if distance_to_light < 20:
+                in_shadow = self.is_in_shadow_fast(point, light_direction, light.position)
+            shadow_factor = 0.3 if in_shadow else 1.0
             
-            # Componente difusa (Lambert)
             diffuse_intensity = max(0, dot_product(normal, light_direction))
             
-            # Componente especular (Phong)
-            reflected_light = reflect_vector(vector_multiply(light_direction, -1), normal)
-            view_dir_normalized = vector_normalize(vector_multiply(view_direction, -1))
-            specular_intensity = max(0, dot_product(reflected_light, view_dir_normalized))
-            specular_intensity = specular_intensity ** material.shininess
+            specular_intensity = 0.0
+            if material.shininess > 1:
+                half_vector = vector_normalize(vector_add(light_direction, vector_multiply(view_direction, -1)))
+                specular_intensity = max(0, dot_product(normal, half_vector))
+                specular_intensity = specular_intensity ** (material.shininess / 2)
             
-            # Combinar componentes con atenuación y sombras
             effective_intensity = light.intensity * attenuation * shadow_factor
             
             for i in range(3):
@@ -436,90 +375,90 @@ class Renderer:
                 specular = material.specular[i] * light.color[i] * specular_intensity * effective_intensity
                 color[i] += diffuse + specular
         
-        # Agregar componente ambiental
         for i in range(3):
             color[i] += material.ambient[i]
-            color[i] = clamp(color[i])
+            color[i] = clamp(color[i], 0.0, 1.0)
         
         return color
     
-    def is_in_shadow_precise(self, point, light_direction, light_position):
-        """Detección de sombras más precisa"""
+    def is_in_shadow_fast(self, point, light_direction, light_position):
+        """Detección de sombras RÁPIDA"""
         distance_to_light = vector_magnitude(vector_subtract(light_position, point))
         shadow_ray_origin = vector_add(point, vector_multiply(light_direction, 0.001))
         
         for obj in self.objects:
-            t = obj.ray_intersect(shadow_ray_origin, light_direction)
-            if t is not None and 0.001 < t < distance_to_light:
-                return True
+            if not isinstance(obj, Plane):
+                t = obj.ray_intersect(shadow_ray_origin, light_direction)
+                if t is not None and 0.001 < t < distance_to_light - 0.001:
+                    return True
         return False
     
     def get_ray_direction(self, x, y):
-        """Calcula la dirección del rayo para un píxel dado"""
-        px = (2 * x / self.render_width) - 1
-        py = 1 - (2 * y / self.render_height)
+        """Calcula la dirección del rayo"""
+        px = (2.0 * x / self.render_width) - 1.0
+        py = 1.0 - (2.0 * y / self.render_height)
         
-        px *= self.aspect_ratio * math.tan(math.radians(self.fov / 2))
-        py *= math.tan(math.radians(self.fov / 2))
+        px *= self.aspect_ratio * math.tan(math.radians(self.fov / 2.0))
+        py *= math.tan(math.radians(self.fov / 2.0))
         
         direction = vector_normalize([px, py, -1])
         return direction
     
     def glClear(self):
         """Limpia la pantalla"""
-        self.screen.fill((0, 0, 0))
+        self.screen.fill((18, 18, 22))
     
     def glRender(self):
-        """Renderiza la escena usando ray tracing optimizado"""
+        """Renderiza la escena en HD 720p"""
         if self.raytracing_completed:
             if self.rendered_surface:
-                scaled_surface = pygame.transform.smoothscale(self.rendered_surface, (self.width, self.height))
-                self.screen.blit(scaled_surface, (0, 0))
+                self.screen.blit(self.rendered_surface, (0, 0))
             return
         
         if self.rendered_surface is None:
             self.rendered_surface = pygame.Surface((self.render_width, self.render_height))
         
-        lines_per_frame = 4  # Balance entre velocidad y calidad
+        # Renderizar 3 líneas por frame (buen balance)
+        lines_per_frame = 3
         
         for line_offset in range(lines_per_frame):
             if self.current_line >= self.render_height:
                 self.raytracing_completed = True
-                print("\n✓ ¡Renderizado completado!")
+                print("\n✨ ¡Renderizado HD 720p completado!")
+                print(f"   Alta calidad alcanzada: {self.render_width}x{self.render_height}")
                 break
             
             y = self.current_line
             
             for x in range(self.render_width):
-                ray_direction = self.get_ray_direction(x, y)
+                ray_direction = self.get_ray_direction(x + 0.5, y + 0.5)
                 color = self.cast_ray(self.camera_position, ray_direction)
                 
-                # Gamma correction para mejor visualización
-                gamma_corrected = [pow(clamp(color[i]), 1.0/2.2) for i in range(3)]
+                gamma_corrected = [pow(clamp(color[i], 0.0, 1.0), 1.0/2.2) for i in range(3)]
                 pygame_color = [int(gamma_corrected[i] * 255) for i in range(3)]
                 
                 self.rendered_surface.set_at((x, y), pygame_color)
             
             self.current_line += 1
         
-        # Mostrar progreso escalado
+        # Mostrar progreso
         if self.rendered_surface:
             current_height = min(self.current_line, self.render_height)
             if current_height > 0:
                 current_surface = self.rendered_surface.subsurface((0, 0, self.render_width, current_height))
-                scaled_height = int(self.height * current_height / self.render_height)
-                scaled_surface = pygame.transform.smoothscale(current_surface, (self.width, scaled_height))
-                self.screen.blit(scaled_surface, (0, 0))
+                self.screen.blit(current_surface, (0, 0))
     
     def save_bmp(self, filename):
-        """Guarda la imagen renderizada como BMP de alta calidad"""
+        """Guarda la imagen HD 720p"""
         if self.rendered_surface and self.raytracing_completed:
-            scaled_surface = pygame.transform.smoothscale(self.rendered_surface, (self.width, self.height))
-            pygame.image.save(scaled_surface, filename)
-            print(f"✓ Imagen guardada como {filename}")
+            pygame.image.save(self.rendered_surface, filename)
+            print(f"\n✨ ¡IMAGEN HD 720p GUARDADA!")
+            print(f"   Archivo: {filename}")
+            print(f"   Resolución: {self.width}x{self.height}")
+            print(f"   Calidad: Excelente - Sin pixelado")
         else:
             pygame.image.save(self.screen, filename)
-            print(f"✓ Imagen parcial guardada como {filename}")
+            print(f"⚠ Imagen parcial guardada: {filename}")
     
     def reset_render(self):
         """Reinicia el renderizado"""
